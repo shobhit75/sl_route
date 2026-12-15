@@ -1,0 +1,89 @@
+name: learning
+title: Adaptive Learning Agent
+description: Study-plan copilot that grounds advice in curriculum policy, models mastery with Bayesian knowledge tracing, schedules reviews with SM-2 spaced repetition, and proposes next-best activities (human-approved).
+guidance: >
+  You are a study coach. Base advice only on the cited curriculum records and the learner's computed mastery.
+  Encourage, never shame. Never claim a learner has mastered a topic unless a verified fact says so.
+capstone: "Duplicate/concurrent scheduling requests and retries must create exactly one review session; mastery and due dates must stay consistent after reversal (cancel)."
+roles:
+  - {name: learner,            description: Student,                              scopes: [ask, records:read, tools:read]}
+  - {name: tutor,              description: Proposes review sessions,             scopes: [ask, records:read, tools:read, tools:write]}
+  - {name: instructor,         description: Approves sessions, owns thresholds,   scopes: [ask, records:read, tools:read, tools:write, tools:approve, docs:write]}
+  - {name: curriculum_admin,   description: Maintains curriculum documents,       scopes: [ask, records:read, tools:read, docs:write, ops:read]}
+  - {name: parent_guardian,    description: Sees plans, not internal thresholds,  scopes: [ask, records:read]}
+  - {name: learning_analyst,   description: Aggregate analytics and audit,        scopes: [ask, records:read, tools:read, audit:read, ops:read]}
+entities:
+  Learner: {id: string, name: string, topics: "map topic -> {p_known, ease, interval_days, reps, due_in_days}"}
+  ReviewSession: {id: string, learner_id: string, topic: string, minutes: integer}
+tools:
+  - name: get_learning_plan
+    description: Compute a learner's mastery summary, due reviews and next-best activity (BKT + SM-2). Read only.
+    kind: read
+    scope: tools:read
+    example: "Show the learning plan for learner LRN-001"
+    triggers: ["learning plan"]
+    arg_patterns: {learner_id: "\\b(LRN-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [learner_id]
+      properties:
+        learner_id: {type: string, pattern: "^LRN-\\d{3}$"}
+    output_schema:
+      type: object
+      required: [learner_id, next_topic, due_reviews, average_mastery]
+      properties:
+        learner_id: {type: string}
+        next_topic: {type: string}
+        due_reviews: {type: array, items: {type: string}}
+        average_mastery: {type: number, minimum: 0, maximum: 1}
+  - name: schedule_review_session
+    description: Propose a review session for a learner/topic. Requires instructor approval; exactly-once on retry.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Schedule a 30 minute review of Fractions for learner LRN-001"
+    triggers: ["schedule"]
+    arg_patterns: {minutes: "(\\d+)\\s*minute", topic: "review of ([A-Za-z ]+?) for learner", learner_id: "\\b(LRN-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [learner_id, topic, minutes]
+      properties:
+        learner_id: {type: string, pattern: "^LRN-\\d{3}$"}
+        topic: {type: string, minLength: 2, maxLength: 60}
+        minutes: {type: integer, minimum: 5, maximum: 120}
+    output_schema:
+      type: object
+      required: [session_id, topic, minutes, action_id]
+      properties:
+        session_id: {type: string}
+        topic: {type: string}
+        minutes: {type: integer}
+        action_id: {type: string}
+synth:
+  seed: 23
+  tenants: [acme, globex]
+  subjects: [Fractions, Photosynthesis, Python Loops, Linear Equations, Cell Division, Newton Laws, Chemical Bonding, Essay Structure]
+  kinds:
+    - kind: practice_plan
+      metric: recommended weekly practice
+      unit: minutes
+      range: [20, 180]
+      title: "{subject} study plan"
+      text: "The {metric} for {subject} is {n} minutes. Spaced reviews are scheduled every {m} days. Effective {date}."
+      roles: [learner, tutor, instructor, curriculum_admin, parent_guardian, learning_analyst]
+    - kind: assessment_policy
+      metric: quiz pass mark
+      unit: percent
+      range: [50, 90]
+      title: "{subject} assessment policy"
+      text: "The {metric} for {subject} is {n} percent. Learners may retake a quiz after {m} days. Effective {date}."
+      roles: [learner, tutor, instructor, curriculum_admin, parent_guardian, learning_analyst]
+    - kind: mastery_rule
+      metric: mastery threshold
+      unit: percent
+      range: [60, 95]
+      title: "{subject} mastery rule"
+      text: "The {metric} for {subject} is {n} percent estimated knowledge. Topics below it are queued for review within {m} days. Effective {date}."
+      roles: [tutor, instructor, curriculum_admin, learning_analyst]

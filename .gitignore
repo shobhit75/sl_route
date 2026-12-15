@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.secrets/
+*.db
+reports/
+.pytest_cache/
+.pipeline_state.json
+node_modules/

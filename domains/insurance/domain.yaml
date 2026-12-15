@@ -1,0 +1,84 @@
+name: insurance
+title: Claims Operations Copilot
+description: Claims assistant grounded in coverage limits, deductibles and fraud-referral rules, with approval-gated payouts.
+guidance: >
+  Never promise coverage or payout. Coverage terms come only from cited policy records; claim status only from tools.
+capstone: "Duplicate payout approvals and retries must pay a claim once, never above the claimed amount."
+roles:
+  - {name: policyholder, description: "Customer", scopes: ["ask", "records:read"]}
+  - {name: claims_agent, description: "First-line claims", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: adjuster, description: "Proposes payouts", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: underwriter, description: "Risk and pricing", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: claims_manager, description: "Approves payouts", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: fraud_investigator, description: "Fraud and audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Claim: {"id": "string", "status": "filed|assessed|paid", "claimed_cents": "integer"}
+tools:
+  - name: get_claim_status
+    description: Read the status and claimed amount of one claim.
+    kind: read
+    scope: tools:read
+    example: "What is the status of claim CLM-7001?"
+    triggers: ["status of claim", "claim status"]
+    arg_patterns: {"claim_id": "\\b(CLM-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["claim_id"]
+      properties:
+        claim_id: {"type": "string", "pattern": "^CLM-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["claim_id", "status", "claimed_cents"]
+      properties:
+        claim_id: {"type": "string"}
+        status: {"type": "string"}
+        claimed_cents: {"type": "integer", "minimum": 0}
+  - name: approve_claim_payout
+    description: Propose paying out an assessed claim. Requires claims manager approval; pays at most once.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Approve payout of 40000 cents for claim CLM-7001"
+    triggers: ["payout"]
+    arg_patterns: {"amount_cents": "payout of (\\d+)", "claim_id": "\\b(CLM-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["claim_id", "amount_cents"]
+      properties:
+        claim_id: {"type": "string", "pattern": "^CLM-\\d{3,8}$"}
+        amount_cents: {"type": "integer", "minimum": 1, "maximum": 100000000}
+    output_schema:
+      type: object
+      required: ["payout_id", "amount_cents", "action_id"]
+      properties:
+        payout_id: {"type": "string"}
+        amount_cents: {"type": "integer"}
+        action_id: {"type": "string"}
+synth:
+  seed: 47
+  tenants: [acme, globex]
+  subjects: ["Home Fire", "Auto Collision", "Travel Medical", "Pet Care", "Cyber Liability", "Marine Cargo", "Crop Yield", "Event Cancellation"]
+  kinds:
+    - kind: coverage_limit
+      metric: coverage limit
+      unit: USD
+      range: [5000, 500000]
+      title: "{subject} coverage terms"
+      text: "The {metric} for {subject} policies is {n} USD per claim. Claims must be filed within {m} days. Effective {date}."
+      roles: ["policyholder", "claims_agent", "adjuster", "underwriter", "claims_manager", "fraud_investigator"]
+    - kind: deductible
+      metric: standard deductible
+      unit: USD
+      range: [100, 5000]
+      title: "{subject} deductible terms"
+      text: "The {metric} for {subject} policies is {n} USD. Deductibles reset every {m} months. Effective {date}."
+      roles: ["policyholder", "claims_agent", "adjuster", "underwriter", "claims_manager", "fraud_investigator"]
+    - kind: fraud_rule
+      metric: fraud referral threshold
+      unit: USD
+      range: [2000, 50000]
+      title: "{subject} fraud rule"
+      text: "The {metric} for {subject} claims is {n} USD. Claims above it are referred within {m} days. Effective {date}."
+      roles: ["adjuster", "underwriter", "claims_manager", "fraud_investigator"]

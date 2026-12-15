@@ -1,0 +1,7 @@
+# Prompt, agent/tool, threshold and safety changes require review by the owners below.
+/prompts/            @shobhit75
+/eval/               @shobhit75
+/engine/safety.py    @shobhit75
+/engine/tools.py     @shobhit75
+/engine/agent.py     @shobhit75
+/domains/*/domain.yaml @shobhit75

@@ -1,0 +1,10 @@
+# Prompt registry: which version is active per environment. Changes here need PR review (see CODEOWNERS).
+# Rollback: set the env entry back to the `rollback` version (or export APP_PROMPT_PIN_<ID>=<version>).
+environments:
+  dev:  {qa: v2, plan: v1, route: v1}
+  ci:   {qa: v2, plan: v1, route: v1}
+  prod: {qa: v2, plan: v1, route: v1}
+rollback:
+  qa: v1      # last approved version before v2
+  plan: v1
+  route: v1

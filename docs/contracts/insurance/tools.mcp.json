@@ -1,0 +1,99 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the status and claimed amount of one claim.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {
+            "pattern": "^CLM-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_claim_status",
+      "outputSchema": {
+        "properties": {
+          "claim_id": {
+            "type": "string"
+          },
+          "claimed_cents": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "status",
+          "claimed_cents"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose paying out an assessed claim. Requires claims manager approval; pays at most once.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_cents": {
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "claim_id": {
+            "pattern": "^CLM-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim_id",
+          "amount_cents"
+        ],
+        "type": "object"
+      },
+      "name": "approve_claim_payout",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "amount_cents": {
+            "type": "integer"
+          },
+          "payout_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "payout_id",
+          "amount_cents",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

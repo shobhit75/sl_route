@@ -1,0 +1,22 @@
+{
+  "dataset": "legal-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 53,
+  "records": 55,
+  "golden_cases": 38,
+  "sha256": {
+    "synthetic.jsonl": "f3cc3626885b29b061f163dd9aa2a3de7edacccfdfa7a0baf2aa09f5cc54c41d",
+    "golden.jsonl": "2a0a019b37bcfd2306dbe69c423bc4802160b82151dabf8c6225e1fd45f3131d"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

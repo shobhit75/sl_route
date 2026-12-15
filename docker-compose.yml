@@ -1,0 +1,47 @@
+# docker compose up --build            -> API :8000, UI :8501 (mock model, no external calls)
+# docker compose --profile pg up       -> adds pgvector Postgres on the private backend network
+name: ai-core-engine
+x-app: &app
+  build: .
+  env_file: [{path: .env, required: false}]
+  environment:
+    APP_DOMAIN: ${APP_DOMAIN:-enterprisex}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  deploy: {resources: {limits: {cpus: "1.0", memory: 512M}}}
+services:
+  api:
+    <<: *app
+    ports: ["8000:8000"]
+    volumes: ["appdata:/data"]
+    networks: [frontend, backend]
+  ui:
+    <<: *app
+    command: ["streamlit", "run", "ui/app.py", "--server.port=8501", "--server.address=0.0.0.0", "--server.headless=true"]
+    environment:
+      APP_API_URL: http://api:8000
+      APP_UI_INPROC: "0"
+      APP_DOMAIN: ${APP_DOMAIN:-enterprisex}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=2)"]
+      interval: 15s
+    depends_on: {api: {condition: service_healthy}}
+    ports: ["8501:8501"]
+    networks: [frontend]
+  postgres:
+    profiles: [pg]
+    image: pgvector/pgvector:pg16
+    environment: {POSTGRES_PASSWORD_FILE: /run/secrets/pg_password, POSTGRES_DB: app}
+    secrets: [pg_password]
+    volumes: ["pgdata:/var/lib/postgresql/data", "./migrations/pg:/docker-entrypoint-initdb.d:ro"]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U postgres"], interval: 10s}
+    networks: [backend]
+    deploy: {resources: {limits: {memory: 512M}}}
+networks:
+  frontend: {}
+  backend: {internal: true}   # no internet egress for data stores
+volumes: {appdata: {}, pgdata: {}}
+secrets:
+  pg_password: {file: ./.secrets/pg_password}   # create locally; git-ignored

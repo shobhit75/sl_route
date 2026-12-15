@@ -1,0 +1,103 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read open appointment slots for a department in the caller's tenant.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "pattern": "^DEP-[A-Z]{3,20}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "department_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_open_slots",
+      "outputSchema": {
+        "properties": {
+          "department_id": {
+            "type": "string"
+          },
+          "next_slot": {
+            "type": "string"
+          },
+          "open_slots": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "department_id",
+          "open_slots",
+          "next_slot"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose booking a slot for a patient. Requires clinic admin approval; one booking per approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "department_id": {
+            "pattern": "^DEP-[A-Z]{3,20}$",
+            "type": "string"
+          },
+          "patient_id": {
+            "pattern": "^PAT-\\d{3,8}$",
+            "type": "string"
+          },
+          "slot": {
+            "pattern": "^\\d{2}:\\d{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "department_id",
+          "patient_id",
+          "slot"
+        ],
+        "type": "object"
+      },
+      "name": "book_appointment",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "booking_id": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "slot",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

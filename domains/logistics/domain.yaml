@@ -1,0 +1,832 @@
+name: logistics
+title: RouteSphere
+description: Fleet, shipment, dispatch, warehouse and simulated real-time delivery
+  tracking in the shared app shell.
+guidance: Use tenant-scoped synthetic records. Treat payload/capacity and safety constraints
+  as hard limits. Shipment status comes from tools, not model guesses. GPS and ETA
+  are simulated; route sequencing is a heuristic. Require human approval for every
+  state-changing action.
+capstone: Dispatch and delivery actions enforce state transitions; assignments check
+  driver availability and vehicle capacity; duplicate GPS event IDs are idempotent;
+  consequential writes require a different authorized approver and support compensation.
+roles:
+- name: customer_service
+  description: Tracks customer shipments and answers service questions
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+- name: customer
+  description: Tracks shipments visible to the customer
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+- name: driver
+  description: Reads only shipments assigned to the matching driver identity
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+- name: dispatcher
+  description: Plans and dispatches shipments; write operations require approval
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - tools:write
+- name: warehouse_operator
+  description: Reads manifests and records warehouse scans
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - tools:write
+- name: warehouse_manager
+  description: Supervises warehouse operations
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - tools:write
+  - docs:write
+- name: fleet_planner
+  description: Plans vehicles and routes; may approve actions proposed by another
+    user
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - tools:write
+  - tools:approve
+  - docs:write
+  - ops:read
+- name: fleet_administrator
+  description: Maintains fleet and driver assignments; approvals are separate
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - tools:write
+  - docs:write
+- name: compliance_inspector
+  description: Audits fleet safety and delivery evidence
+  scopes:
+  - ask
+  - records:read
+  - tools:read
+  - audit:read
+  - ops:read
+entities:
+  Shipment:
+    id: string
+    status: string
+    origin: string
+    destination: string
+    hub: string
+    driver_id: string
+    vehicle_id: string
+    eta: string
+  Vehicle:
+    id: string
+    status: string
+    capacity_kg: integer
+    maintenance_due_km: integer
+  Driver:
+    id: string
+    status: string
+    vehicle_id: string
+  GpsEvent:
+    id: string
+    shipment_id: string
+    lat: number
+    lon: number
+    recorded_at: string
+  DeliveryProof:
+    id: string
+    shipment_id: string
+    proof_ref: string
+    delivered_at: string
+tools:
+- name: track_shipment
+  description: Read shipment status, route assignment, current position and estimated
+    delivery. Drivers must authenticate using their matching DRV- identifier.
+  kind: read
+  scope: tools:read
+  example: Track shipment SHP-5001
+  triggers:
+  - track shipment
+  - shipment status
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    properties:
+      shipment_id: &id001
+        type: string
+        pattern: ^SHP-\d{3,8}$
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - status
+    - hub
+    - origin
+    - destination
+    - vehicle_id
+    - driver_id
+    - eta
+    - current_position
+    properties:
+      shipment_id: *id001
+      status:
+        type: string
+      hub:
+        type: string
+      origin:
+        type: string
+      destination:
+        type: string
+      vehicle_id: {}
+      driver_id: {}
+      eta: {}
+      current_position:
+        type: object
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+  allowed_roles:
+  - customer_service
+  - customer
+  - driver
+  - dispatcher
+  - warehouse_operator
+  - warehouse_manager
+  - fleet_planner
+  - fleet_administrator
+  - compliance_inspector
+- name: list_shipments
+  description: List a bounded, tenant-scoped shipment manifest, optionally filtered
+    by lifecycle status. Drivers see only their own assignments.
+  kind: read
+  scope: tools:read
+  example: List shipments in transit
+  triggers:
+  - list shipments
+  - manifest
+  input_schema:
+    type: object
+    additionalProperties: false
+    required: []
+    properties:
+      status:
+        type: string
+        enum:
+        - ready
+        - assigned
+        - in_transit
+        - delivered
+        - cancelled
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipments
+    properties:
+      shipments:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+          - shipment_id
+          - status
+          - origin
+          - destination
+          - hub
+          - eta
+          properties:
+            shipment_id: *id001
+            status:
+              type: string
+            origin:
+              type: string
+            destination:
+              type: string
+            hub:
+              type: string
+            eta: {}
+  allowed_roles:
+  - customer_service
+  - customer
+  - driver
+  - dispatcher
+  - warehouse_operator
+  - warehouse_manager
+  - fleet_planner
+  - fleet_administrator
+  - compliance_inspector
+- name: fleet_status
+  description: Read fleet counts, vehicle availability, maintenance thresholds and
+    current delivery load.
+  kind: read
+  scope: tools:read
+  example: Show fleet status
+  triggers:
+  - fleet status
+  - available vehicles
+  - fleet overview
+  input_schema:
+    type: object
+    additionalProperties: false
+    required: []
+    properties: {}
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - vehicles
+    - available_vehicles
+    - available_drivers
+    - shipments_in_transit
+    properties:
+      vehicles:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required:
+          - vehicle_id
+          - status
+          - capacity_kg
+          - location
+          - maintenance_due_km
+          properties:
+            vehicle_id: &id002
+              type: string
+              pattern: ^VEH-\d{3,8}$
+            status:
+              type: string
+            capacity_kg:
+              type: integer
+              minimum: 0
+            location:
+              type: string
+            maintenance_due_km:
+              type: integer
+              minimum: 0
+      available_vehicles:
+        type: integer
+        minimum: 0
+      available_drivers:
+        type: integer
+        minimum: 0
+      shipments_in_transit:
+        type: integer
+        minimum: 0
+  allowed_roles:
+  - dispatcher
+  - warehouse_manager
+  - fleet_planner
+  - fleet_administrator
+  - compliance_inspector
+- name: get_eta
+  description: Read the recorded ETA for a shipment. Estimates are synthetic and are
+    not live-traffic predictions.
+  kind: read
+  scope: tools:read
+  example: Get ETA for SHP-5001
+  triggers:
+  - eta
+  - estimated arrival
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    properties:
+      shipment_id: *id001
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - status
+    - eta
+    - basis
+    properties:
+      shipment_id: *id001
+      status:
+        type: string
+      eta: {}
+      basis:
+        type: string
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+  allowed_roles:
+  - customer_service
+  - customer
+  - driver
+  - dispatcher
+  - warehouse_operator
+  - warehouse_manager
+  - fleet_planner
+  - fleet_administrator
+  - compliance_inspector
+- name: optimize_route
+  description: Sequence shipment stops with a deterministic nearest-neighbour heuristic
+    over synthetic coordinates; reports limitations.
+  kind: read
+  scope: tools:read
+  example: Optimize route for SHP-5001
+  triggers:
+  - optimize route
+  - sequence stops
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    properties:
+      shipment_id: *id001
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - stops
+    - distance_km
+    - method
+    properties:
+      shipment_id: *id001
+      stops:
+        type: array
+        items:
+          type: object
+      distance_km:
+        type: number
+        minimum: 0
+      method:
+        type: string
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+  - fleet_administrator
+- name: create_shipment
+  description: Create a synthetic shipment order with validated identifiers, endpoints
+    and positive payload weight. Requires approval.
+  kind: write
+  scope: tools:write
+  example: Create shipment SHP-5100 from Delhi to Jaipur weight 800 kg
+  triggers:
+  - create shipment
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - origin
+    - destination
+    - weight_kg
+    properties:
+      shipment_id: *id001
+      origin:
+        type: string
+        pattern: ^[A-Za-z -]{2,40}$
+      destination:
+        type: string
+        pattern: ^[A-Za-z -]{2,40}$
+      weight_kg:
+        type: number
+        minimum: 1
+        maximum: 50000
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - status
+    - action_id
+    properties:
+      shipment_id: *id001
+      status:
+        type: string
+      action_id: &id004
+        type: string
+        pattern: ^act-[A-Za-z0-9-]{3,80}$
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    origin: from ([A-Za-z -]{2,40}) to
+    destination: 'to ([A-Za-z -]{2,40})(?: weight|$)'
+    weight_kg: weight (\d+)
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+- name: assign_driver
+  description: Assign an available driver and capacity-checked vehicle to a ready
+    shipment. Requires approval.
+  kind: write
+  scope: tools:write
+  example: Assign driver DRV-103 and vehicle VEH-1003 to SHP-5003
+  triggers:
+  - assign driver
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - driver_id
+    properties:
+      shipment_id: *id001
+      driver_id: &id003
+        type: string
+        pattern: ^DRV-\d{3,8}$
+      vehicle_id: *id002
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - driver_id
+    - vehicle_id
+    - status
+    - action_id
+    properties:
+      shipment_id: *id001
+      driver_id: *id003
+      vehicle_id: *id002
+      status:
+        type: string
+      action_id: *id004
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    driver_id: \b(DRV-\d{3,8})
+    vehicle_id: \b(VEH-\d{3,8})
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+  - fleet_administrator
+- name: dispatch_shipment
+  description: Dispatch a shipment only after an available driver and capacity-checked
+    vehicle have been assigned. Requires approval.
+  kind: write
+  scope: tools:write
+  example: Dispatch shipment SHP-5003
+  triggers:
+  - dispatch shipment
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    properties:
+      shipment_id: *id001
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - status
+    - action_id
+    properties:
+      shipment_id: *id001
+      status:
+        type: string
+      action_id: *id004
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+  - fleet_administrator
+- name: reroute_shipment
+  description: Propose a hub or destination change for an in-transit shipment; requires
+    separate fleet-planner approval.
+  kind: write
+  scope: tools:write
+  example: Reroute shipment SHP-5001 to hub Bhopal
+  triggers:
+  - reroute
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - new_hub
+    properties:
+      shipment_id: *id001
+      new_hub:
+        type: string
+        pattern: ^[A-Za-z -]{2,40}$
+      new_destination:
+        type: string
+        pattern: ^[A-Za-z -]{2,40}$
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - hub
+    - action_id
+    properties:
+      shipment_id: *id001
+      hub:
+        type: string
+      action_id: *id004
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    new_hub: to hub ([A-Za-z -]{2,40})
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+- name: record_gps_event
+  description: Record a validated, idempotent simulated GPS update and refresh the
+    shipment position projection. Requires approval in this demo workflow.
+  kind: write
+  scope: tools:write
+  example: Record GPS event GPS-DEMO-01 for shipment SHP-5001 at 22.9,76.0 speed 42
+    recorded 2026-12-15T08:30:00Z
+  triggers:
+  - gps event
+  - record location
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - event_id
+    - lat
+    - lon
+    - speed_kph
+    - recorded_at
+    properties:
+      shipment_id: *id001
+      event_id:
+        type: string
+        pattern: ^GPS-[A-Za-z0-9-]{3,48}$
+      lat:
+        type: number
+        minimum: -90
+        maximum: 90
+      lon:
+        type: number
+        minimum: -180
+        maximum: 180
+      speed_kph:
+        type: number
+        minimum: 0
+        maximum: 180
+      recorded_at:
+        type: string
+        pattern: ^\d{4}-\d{2}-\d{2}T
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - event_id
+    - status
+    - action_id
+    properties:
+      shipment_id: *id001
+      event_id:
+        type: string
+      status:
+        type: string
+      action_id: *id004
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    event_id: \b(GPS-[A-Za-z0-9-]{3,48})
+    lat: at (-?\d+(?:\.\d+)?),
+    lon: ',(-?\d+(?:\.\d+)?)'
+    speed_kph: speed (\d+)
+    recorded_at: recorded (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)
+- name: warehouse_scan
+  description: Record a bounded inbound/outbound warehouse checkpoint for a shipment.
+    Requires approval.
+  kind: write
+  scope: tools:write
+  example: Record loaded warehouse scan for shipment SHP-5001
+  triggers:
+  - warehouse scan
+  - record loaded
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - scan_type
+    properties:
+      shipment_id: *id001
+      scan_type:
+        type: string
+        enum:
+        - received
+        - staged
+        - loaded
+        - released
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - warehouse_status
+    - action_id
+    properties:
+      shipment_id: *id001
+      warehouse_status:
+        type: string
+      action_id: *id004
+  requires_approval: true
+  allowed_roles:
+  - warehouse_operator
+  - warehouse_manager
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    scan_type: '\b(received|staged|loaded|released)(?: warehouse)? scan'
+- name: record_delivery
+  description: Complete an in-transit delivery with a reference to separately stored
+    proof; do not upload raw signatures or personal data to the model. Requires approval.
+  kind: write
+  scope: tools:write
+  example: Record delivery SHP-5001 proof POD-DEMO-5001 at 2026-12-15T09:30:00Z
+  triggers:
+  - record delivery
+  - proof of delivery
+  - mark delivered
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - proof_ref
+    - delivered_at
+    properties:
+      shipment_id: *id001
+      proof_ref:
+        type: string
+        pattern: ^[A-Za-z0-9_-]{3,80}$
+      delivered_at:
+        type: string
+        pattern: ^\d{4}-\d{2}-\d{2}T
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - shipment_id
+    - status
+    - proof_ref
+    - action_id
+    properties:
+      shipment_id: *id001
+      status:
+        type: string
+      proof_ref:
+        type: string
+      action_id: *id004
+  arg_patterns:
+    shipment_id: \b(SHP-\d{3,8})
+    proof_ref: \b(POD-[A-Za-z0-9_-]{3,70})
+    delivered_at: at (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)
+  requires_approval: true
+  allowed_roles:
+  - dispatcher
+  - fleet_planner
+- name: report_vehicle_issue
+  description: Flag a vehicle for maintenance using a controlled issue code and severity;
+    free-text notes are intentionally excluded. Requires approval.
+  kind: write
+  scope: tools:write
+  example: Report vehicle issue VEH-1003 code brakes severity high
+  triggers:
+  - vehicle issue
+  - maintenance issue
+  input_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - vehicle_id
+    - issue_code
+    - severity
+    properties:
+      vehicle_id: *id002
+      issue_code:
+        type: string
+        enum:
+        - inspection_due
+        - tyre
+        - brakes
+        - engine
+        - safety
+        - other
+      severity:
+        type: string
+        enum:
+        - low
+        - medium
+        - high
+        - critical
+  output_schema:
+    type: object
+    additionalProperties: false
+    required:
+    - vehicle_id
+    - status
+    - issue_code
+    - action_id
+    properties:
+      vehicle_id: *id002
+      status:
+        type: string
+      issue_code:
+        type: string
+      action_id: *id004
+  arg_patterns:
+    vehicle_id: \b(VEH-\d{3,8})
+    issue_code: code (inspection_due|tyre|brakes|engine|safety|other)
+    severity: severity (low|medium|high|critical)
+  requires_approval: true
+  allowed_roles:
+  - fleet_planner
+  - fleet_administrator
+synth:
+  seed: 43
+  tenants:
+  - acme
+  - globex
+  subjects:
+  - Indore-Bhopal
+  - Mumbai-Pune
+  - Delhi-Jaipur
+  - Chennai-Bengaluru
+  - Kolkata-Patna
+  - Hyderabad-Pune
+  - Ahmedabad-Surat
+  - Nagpur-Raipur
+  kinds:
+  - kind: sla_policy
+    metric: delivery SLA
+    unit: hours
+    range:
+    - 12
+    - 96
+    title: '{subject} lane SLA'
+    text: The {metric} for lane {subject} is {n} hours. Delays beyond it are escalated
+      after {m} hours. Effective {date}.
+    roles:
+    - customer_service
+    - driver
+    - dispatcher
+    - warehouse_manager
+    - fleet_planner
+    - compliance_inspector
+    - customer
+    - warehouse_operator
+    - fleet_administrator
+  - kind: load_limit
+    metric: maximum payload
+    unit: kg
+    range:
+    - 500
+    - 20000
+    title: '{subject} load limit'
+    text: The {metric} for lane {subject} is {n} kg per vehicle. Weighbridge checks
+      occur every {m} trips. Effective {date}.
+    roles:
+    - driver
+    - dispatcher
+    - warehouse_manager
+    - fleet_planner
+    - compliance_inspector
+    - customer_service
+    - customer
+    - warehouse_operator
+    - fleet_administrator
+  - kind: maintenance_rule
+    metric: service interval
+    unit: km
+    range:
+    - 5000
+    - 30000
+    title: '{subject} maintenance rule'
+    text: The {metric} for lane {subject} vehicles is {n} km. Inspections take {m}
+      hours. Effective {date}.
+    roles:
+    - fleet_planner
+    - compliance_inspector
+    - warehouse_manager
+    - customer_service
+    - dispatcher
+    - driver
+    - fleet_administrator

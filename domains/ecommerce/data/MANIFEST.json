@@ -1,0 +1,22 @@
+{
+  "dataset": "ecommerce-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 37,
+  "records": 55,
+  "golden_cases": 37,
+  "sha256": {
+    "synthetic.jsonl": "4fe7d9808c571fcb0e995ed1b0a2346511f469da2f430ba65216b90c800cbc23",
+    "golden.jsonl": "3fb961347178c897482a182fe733a812fc639fe7a4b98b703c2643c5b256352e"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

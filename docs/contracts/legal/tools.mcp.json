@@ -1,0 +1,98 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the status and version of one contract.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_id": {
+            "pattern": "^CTR-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_contract_status",
+      "outputSchema": {
+        "properties": {
+          "contract_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "contract_id",
+          "status",
+          "version"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose sending a draft contract for signature. Requires partner approval; sends once.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_id": {
+            "pattern": "^CTR-\\d{3,8}$",
+            "type": "string"
+          },
+          "signer_id": {
+            "pattern": "^SGN-\\d{1,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "signer_id"
+        ],
+        "type": "object"
+      },
+      "name": "send_for_signature",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "envelope_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "envelope_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

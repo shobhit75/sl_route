@@ -1,0 +1,117 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Compute a learner's mastery summary, due reviews and next-best activity (BKT + SM-2). Read only.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "learner_id": {
+            "pattern": "^LRN-\\d{3}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_learning_plan",
+      "outputSchema": {
+        "properties": {
+          "average_mastery": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "due_reviews": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "learner_id": {
+            "type": "string"
+          },
+          "next_topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner_id",
+          "next_topic",
+          "due_reviews",
+          "average_mastery"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose a review session for a learner/topic. Requires instructor approval; exactly-once on retry.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "learner_id": {
+            "pattern": "^LRN-\\d{3}$",
+            "type": "string"
+          },
+          "minutes": {
+            "maximum": 120,
+            "minimum": 5,
+            "type": "integer"
+          },
+          "topic": {
+            "maxLength": 60,
+            "minLength": 2,
+            "type": "string"
+          }
+        },
+        "required": [
+          "learner_id",
+          "topic",
+          "minutes"
+        ],
+        "type": "object"
+      },
+      "name": "schedule_review_session",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "topic",
+          "minutes",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

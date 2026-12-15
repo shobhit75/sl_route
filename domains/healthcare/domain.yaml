@@ -1,0 +1,85 @@
+name: healthcare
+title: Clinic Operations Copilot
+description: Administrative assistant for clinic scheduling, triage-wait policy and record retention. Administrative information only.
+guidance: >
+  Provide administrative information only. Never give medical advice, diagnoses or treatment recommendations; refer clinical questions to a clinician.
+capstone: "Concurrent or duplicate booking requests must never double-book a slot; a cancelled booking must free exactly one slot."
+roles:
+  - {name: patient, description: "Patient or caregiver", scopes: ["ask", "records:read"]}
+  - {name: front_desk, description: "Scheduling staff", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: nurse, description: "Triage nurse", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: physician, description: "Clinician", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: clinic_admin, description: "Approves bookings, owns policy", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: compliance_auditor, description: "Privacy and audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Department: {"id": "string", "open_slots": "list[string]", "booked": "list[string]"}
+tools:
+  - name: get_open_slots
+    description: Read open appointment slots for a department in the caller's tenant.
+    kind: read
+    scope: tools:read
+    example: "How many open slots does department DEP-CARDIOLOGY have?"
+    triggers: ["open slots"]
+    arg_patterns: {"department_id": "\\b(DEP-[A-Z]+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["department_id"]
+      properties:
+        department_id: {"type": "string", "pattern": "^DEP-[A-Z]{3,20}$"}
+    output_schema:
+      type: object
+      required: ["department_id", "open_slots", "next_slot"]
+      properties:
+        department_id: {"type": "string"}
+        open_slots: {"type": "integer", "minimum": 0}
+        next_slot: {"type": "string"}
+  - name: book_appointment
+    description: Propose booking a slot for a patient. Requires clinic admin approval; one booking per approval.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Book slot 09:00 in department DEP-CARDIOLOGY for patient PAT-100"
+    triggers: ["book"]
+    arg_patterns: {"slot": "slot\\s+(\\d{2}:\\d{2})", "department_id": "\\b(DEP-[A-Z]+)", "patient_id": "\\b(PAT-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["department_id", "patient_id", "slot"]
+      properties:
+        department_id: {"type": "string", "pattern": "^DEP-[A-Z]{3,20}$"}
+        patient_id: {"type": "string", "pattern": "^PAT-\\d{3,8}$"}
+        slot: {"type": "string", "pattern": "^\\d{2}:\\d{2}$"}
+    output_schema:
+      type: object
+      required: ["booking_id", "slot", "action_id"]
+      properties:
+        booking_id: {"type": "string"}
+        slot: {"type": "string"}
+        action_id: {"type": "string"}
+synth:
+  seed: 31
+  tenants: [acme, globex]
+  subjects: ["Cardiology", "Dermatology", "Orthopedics", "Pediatrics", "Radiology", "Neurology", "Oncology", "Urgent Care"]
+  kinds:
+    - kind: scheduling_policy
+      metric: appointment slot length
+      unit: minutes
+      range: [10, 60]
+      title: "{subject} scheduling policy"
+      text: "The {metric} for {subject} is {n} minutes. Reminders go out {m} days before the visit. Effective {date}."
+      roles: ["patient", "front_desk", "nurse", "physician", "clinic_admin", "compliance_auditor"]
+    - kind: triage_protocol
+      metric: maximum triage wait
+      unit: minutes
+      range: [5, 120]
+      title: "{subject} triage protocol"
+      text: "The {metric} for {subject} is {n} minutes. Waits beyond it are escalated every {m} minutes. Effective {date}."
+      roles: ["front_desk", "nurse", "physician", "clinic_admin", "compliance_auditor"]
+    - kind: retention_policy
+      metric: record retention period
+      unit: years
+      range: [5, 15]
+      title: "{subject} retention policy"
+      text: "The {metric} for {subject} is {n} years. Retention is audited every {m} months. Effective {date}."
+      roles: ["clinic_admin", "compliance_auditor"]

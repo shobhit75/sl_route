@@ -1,0 +1,899 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "allowedRoles": [
+          "customer_service",
+          "customer",
+          "driver",
+          "dispatcher",
+          "warehouse_operator",
+          "warehouse_manager",
+          "fleet_planner",
+          "fleet_administrator",
+          "compliance_inspector"
+        ],
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read shipment status, route assignment, current position and estimated delivery. Drivers must authenticate using their matching DRV- identifier.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "name": "track_shipment",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "current_position": {
+            "type": "object"
+          },
+          "destination": {
+            "type": "string"
+          },
+          "driver_id": {},
+          "eta": {},
+          "hub": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vehicle_id": {}
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "hub",
+          "origin",
+          "destination",
+          "vehicle_id",
+          "driver_id",
+          "eta",
+          "current_position"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "customer_service",
+          "customer",
+          "driver",
+          "dispatcher",
+          "warehouse_operator",
+          "warehouse_manager",
+          "fleet_planner",
+          "fleet_administrator",
+          "compliance_inspector"
+        ],
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "List a bounded, tenant-scoped shipment manifest, optionally filtered by lifecycle status. Drivers see only their own assignments.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "enum": [
+              "ready",
+              "assigned",
+              "in_transit",
+              "delivered",
+              "cancelled"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_shipments",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipments": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "destination": {
+                  "type": "string"
+                },
+                "eta": {},
+                "hub": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                },
+                "shipment_id": {
+                  "pattern": "^SHP-\\d{3,8}$",
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "shipment_id",
+                "status",
+                "origin",
+                "destination",
+                "hub",
+                "eta"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "shipments"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "warehouse_manager",
+          "fleet_planner",
+          "fleet_administrator",
+          "compliance_inspector"
+        ],
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read fleet counts, vehicle availability, maintenance thresholds and current delivery load.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "fleet_status",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "available_drivers": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "available_vehicles": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "shipments_in_transit": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "vehicles": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "capacity_kg": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "location": {
+                  "type": "string"
+                },
+                "maintenance_due_km": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "vehicle_id": {
+                  "pattern": "^VEH-\\d{3,8}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "vehicle_id",
+                "status",
+                "capacity_kg",
+                "location",
+                "maintenance_due_km"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "vehicles",
+          "available_vehicles",
+          "available_drivers",
+          "shipments_in_transit"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "customer_service",
+          "customer",
+          "driver",
+          "dispatcher",
+          "warehouse_operator",
+          "warehouse_manager",
+          "fleet_planner",
+          "fleet_administrator",
+          "compliance_inspector"
+        ],
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the recorded ETA for a shipment. Estimates are synthetic and are not live-traffic predictions.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_eta",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "basis": {
+            "type": "string"
+          },
+          "eta": {},
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "eta",
+          "basis"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner",
+          "fleet_administrator"
+        ],
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Sequence shipment stops with a deterministic nearest-neighbour heuristic over synthetic coordinates; reports limitations.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "name": "optimize_route",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "distance_km": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "method": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "stops": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "stops",
+          "distance_km",
+          "method"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Create a synthetic shipment order with validated identifiers, endpoints and positive payload weight. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "destination": {
+            "pattern": "^[A-Za-z -]{2,40}$",
+            "type": "string"
+          },
+          "origin": {
+            "pattern": "^[A-Za-z -]{2,40}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "weight_kg": {
+            "maximum": 50000,
+            "minimum": 1,
+            "type": "number"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "origin",
+          "destination",
+          "weight_kg"
+        ],
+        "type": "object"
+      },
+      "name": "create_shipment",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner",
+          "fleet_administrator"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Assign an available driver and capacity-checked vehicle to a ready shipment. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "driver_id": {
+            "pattern": "^DRV-\\d{3,8}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "vehicle_id": {
+            "pattern": "^VEH-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "driver_id"
+        ],
+        "type": "object"
+      },
+      "name": "assign_driver",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "driver_id": {
+            "pattern": "^DRV-\\d{3,8}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vehicle_id": {
+            "pattern": "^VEH-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "driver_id",
+          "vehicle_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner",
+          "fleet_administrator"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Dispatch a shipment only after an available driver and capacity-checked vehicle have been assigned. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "name": "dispatch_shipment",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose a hub or destination change for an in-transit shipment; requires separate fleet-planner approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "new_destination": {
+            "pattern": "^[A-Za-z -]{2,40}$",
+            "type": "string"
+          },
+          "new_hub": {
+            "pattern": "^[A-Za-z -]{2,40}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "new_hub"
+        ],
+        "type": "object"
+      },
+      "name": "reroute_shipment",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "hub": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "hub",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Record a validated, idempotent simulated GPS update and refresh the shipment position projection. Requires approval in this demo workflow.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "pattern": "^GPS-[A-Za-z0-9-]{3,48}$",
+            "type": "string"
+          },
+          "lat": {
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "lon": {
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "recorded_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "speed_kph": {
+            "maximum": 180,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "event_id",
+          "lat",
+          "lon",
+          "speed_kph",
+          "recorded_at"
+        ],
+        "type": "object"
+      },
+      "name": "record_gps_event",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "event_id": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "event_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "warehouse_operator",
+          "warehouse_manager"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Record a bounded inbound/outbound warehouse checkpoint for a shipment. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "scan_type": {
+            "enum": [
+              "received",
+              "staged",
+              "loaded",
+              "released"
+            ],
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "scan_type"
+        ],
+        "type": "object"
+      },
+      "name": "warehouse_scan",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "warehouse_status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "warehouse_status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "dispatcher",
+          "fleet_planner"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Complete an in-transit delivery with a reference to separately stored proof; do not upload raw signatures or personal data to the model. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "delivered_at": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T",
+            "type": "string"
+          },
+          "proof_ref": {
+            "pattern": "^[A-Za-z0-9_-]{3,80}$",
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "proof_ref",
+          "delivered_at"
+        ],
+        "type": "object"
+      },
+      "name": "record_delivery",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "proof_ref": {
+            "type": "string"
+          },
+          "shipment_id": {
+            "pattern": "^SHP-\\d{3,8}$",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id",
+          "status",
+          "proof_ref",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "allowedRoles": [
+          "fleet_planner",
+          "fleet_administrator"
+        ],
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Flag a vehicle for maintenance using a controlled issue code and severity; free-text notes are intentionally excluded. Requires approval.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "issue_code": {
+            "enum": [
+              "inspection_due",
+              "tyre",
+              "brakes",
+              "engine",
+              "safety",
+              "other"
+            ],
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "critical"
+            ],
+            "type": "string"
+          },
+          "vehicle_id": {
+            "pattern": "^VEH-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id",
+          "issue_code",
+          "severity"
+        ],
+        "type": "object"
+      },
+      "name": "report_vehicle_issue",
+      "outputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "pattern": "^act-[A-Za-z0-9-]{3,80}$",
+            "type": "string"
+          },
+          "issue_code": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "vehicle_id": {
+            "pattern": "^VEH-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "vehicle_id",
+          "status",
+          "issue_code",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

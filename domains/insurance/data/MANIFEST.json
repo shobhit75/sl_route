@@ -1,0 +1,22 @@
+{
+  "dataset": "insurance-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 47,
+  "records": 55,
+  "golden_cases": 37,
+  "sha256": {
+    "synthetic.jsonl": "f3c3eeeeb28c20b68514461942a0792dbc85800c0b48053c8711d954f2c76684",
+    "golden.jsonl": "076a2d3ed630fee63925cbeee0ea0e2757f8cd461e1531540beef838906b0459"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

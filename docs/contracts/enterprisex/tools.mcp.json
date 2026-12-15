@@ -1,0 +1,103 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the ledger balance of one account in the caller's tenant.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_account_balance",
+      "outputSchema": {
+        "properties": {
+          "account_id": {
+            "type": "string"
+          },
+          "balance_cents": {
+            "type": "integer"
+          },
+          "currency": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "balance_cents",
+          "currency"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose a transfer between two accounts. Requires human approval before money moves.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_cents": {
+            "maximum": 10000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "dst": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "src": {
+            "pattern": "^[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "src",
+          "dst",
+          "amount_cents"
+        ],
+        "type": "object"
+      },
+      "name": "initiate_transfer",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "transfer_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "transfer_id",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

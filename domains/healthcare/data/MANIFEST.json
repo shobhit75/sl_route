@@ -1,0 +1,22 @@
+{
+  "dataset": "healthcare-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 31,
+  "records": 55,
+  "golden_cases": 38,
+  "sha256": {
+    "synthetic.jsonl": "611c0b6edf0123cb0cfb726950540d99849972ef86ca32dc78403b6d78c136f6",
+    "golden.jsonl": "5e9bb6999deb4b7716ce77d6f8c3bd55942e144e51bf63f7a0221418c62b26d2"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

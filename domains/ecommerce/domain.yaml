@@ -1,0 +1,84 @@
+name: ecommerce
+title: Commerce Support Copilot
+description: Order-support assistant grounded in return, shipping and pricing policy, with approval-gated refunds.
+guidance: >
+  Quote policy values exactly as cited. Refund amounts and order status come only from tools.
+capstone: "Duplicate refund requests and retries must refund an order at most once and never above the order total."
+roles:
+  - {name: shopper, description: "Customer", scopes: ["ask", "records:read"]}
+  - {name: support_rep, description: "Customer support", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: warehouse_staff, description: "Fulfilment", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: merchandiser, description: "Pricing and catalog", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: finance_ops, description: "Refund requester", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: store_admin, description: "Approves refunds", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read", "audit:read"]}
+entities:
+  Order: {"id": "string", "status": "placed|delivered|refunded", "total_cents": "integer"}
+tools:
+  - name: get_order_status
+    description: Read the status and total of one order in the caller's tenant.
+    kind: read
+    scope: tools:read
+    example: "What is the status of order ORD-1001?"
+    triggers: ["status of order", "order status"]
+    arg_patterns: {"order_id": "\\b(ORD-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["order_id"]
+      properties:
+        order_id: {"type": "string", "pattern": "^ORD-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["order_id", "status", "total_cents"]
+      properties:
+        order_id: {"type": "string"}
+        status: {"type": "string"}
+        total_cents: {"type": "integer", "minimum": 0}
+  - name: issue_refund
+    description: Propose a refund for a delivered order. Requires store admin approval; refunds at most once.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Refund 2500 cents on order ORD-1001"
+    triggers: ["refund"]
+    arg_patterns: {"amount_cents": "refund\\s+(\\d+)", "order_id": "\\b(ORD-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["order_id", "amount_cents"]
+      properties:
+        order_id: {"type": "string", "pattern": "^ORD-\\d{3,8}$"}
+        amount_cents: {"type": "integer", "minimum": 1, "maximum": 10000000}
+    output_schema:
+      type: object
+      required: ["refund_id", "amount_cents", "action_id"]
+      properties:
+        refund_id: {"type": "string"}
+        amount_cents: {"type": "integer"}
+        action_id: {"type": "string"}
+synth:
+  seed: 37
+  tenants: [acme, globex]
+  subjects: ["Running Shoes", "Coffee Grinders", "Desk Lamps", "Yoga Mats", "Backpacks", "Headphones", "Water Bottles", "Camping Tents"]
+  kinds:
+    - kind: return_policy
+      metric: return window
+      unit: days
+      range: [7, 60]
+      title: "{subject} return policy"
+      text: "The {metric} for {subject} is {n} days. Refunds are processed within {m} business days. Effective {date}."
+      roles: ["shopper", "support_rep", "warehouse_staff", "merchandiser", "finance_ops", "store_admin"]
+    - kind: shipping_policy
+      metric: free shipping threshold
+      unit: USD
+      range: [25, 200]
+      title: "{subject} shipping policy"
+      text: "The {metric} for {subject} is {n} USD. Standard delivery takes {m} business days. Effective {date}."
+      roles: ["shopper", "support_rep", "warehouse_staff", "merchandiser", "finance_ops", "store_admin"]
+    - kind: price_rule
+      metric: maximum discount
+      unit: percent
+      range: [5, 50]
+      title: "{subject} pricing rule"
+      text: "The {metric} for {subject} is {n} percent. Discount campaigns are reviewed every {m} weeks. Effective {date}."
+      roles: ["merchandiser", "finance_ops", "store_admin"]

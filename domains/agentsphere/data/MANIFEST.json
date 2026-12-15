@@ -1,0 +1,22 @@
+{
+  "dataset": "agentsphere-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 29,
+  "records": 55,
+  "golden_cases": 40,
+  "sha256": {
+    "synthetic.jsonl": "4eec8b6b7d75066ad8f4efe5628c93a477cb1f6b9b9560a1a08e3db9f31d2100",
+    "golden.jsonl": "5f3565741cb1fecc18531abd7f2505d04e1a31dfb9a43bd2581ff6bb2f92a6f1"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

@@ -1,0 +1,84 @@
+name: legal
+title: Contract Operations Copilot
+description: Contract assistant grounded in notice periods, liability caps and retention rules, with approval-gated signature requests.
+guidance: >
+  This is not legal advice. Quote clauses exactly as cited and flag uncertainty. Contract status comes only from tools.
+capstone: "Duplicate signature requests must dispatch once; withdrawal returns the contract to draft exactly once."
+roles:
+  - {name: client, description: "External client", scopes: ["ask", "records:read"]}
+  - {name: paralegal, description: "Contract intake", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: associate, description: "Drafts and proposes", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: contracts_manager, description: "Policy owner", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: partner, description: "Approves signature requests", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: privacy_officer, description: "Retention and audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Contract: {"id": "string", "status": "draft|sent|signed", "version": "integer"}
+tools:
+  - name: get_contract_status
+    description: Read the status and version of one contract.
+    kind: read
+    scope: tools:read
+    example: "What is the status of contract CTR-3001?"
+    triggers: ["status of contract", "contract status"]
+    arg_patterns: {"contract_id": "\\b(CTR-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["contract_id"]
+      properties:
+        contract_id: {"type": "string", "pattern": "^CTR-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["contract_id", "status", "version"]
+      properties:
+        contract_id: {"type": "string"}
+        status: {"type": "string"}
+        version: {"type": "integer", "minimum": 1}
+  - name: send_for_signature
+    description: Propose sending a draft contract for signature. Requires partner approval; sends once.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Send contract CTR-3001 for signature to signer SGN-22"
+    triggers: ["signature"]
+    arg_patterns: {"signer_id": "signer (SGN-\\d+)", "contract_id": "\\b(CTR-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["contract_id", "signer_id"]
+      properties:
+        contract_id: {"type": "string", "pattern": "^CTR-\\d{3,8}$"}
+        signer_id: {"type": "string", "pattern": "^SGN-\\d{1,8}$"}
+    output_schema:
+      type: object
+      required: ["envelope_id", "status", "action_id"]
+      properties:
+        envelope_id: {"type": "string"}
+        status: {"type": "string"}
+        action_id: {"type": "string"}
+synth:
+  seed: 53
+  tenants: [acme, globex]
+  subjects: ["Master Services Agreement", "NDA Template", "Data Processing Addendum", "Software License", "Lease Agreement", "Employment Contract", "Vendor Agreement", "Franchise Agreement"]
+  kinds:
+    - kind: contract_term
+      metric: notice period
+      unit: days
+      range: [15, 120]
+      title: "{subject} standard terms"
+      text: "The {metric} for the {subject} is {n} days. Renewal reminders are sent {m} days earlier. Effective {date}."
+      roles: ["client", "paralegal", "associate", "contracts_manager", "partner", "privacy_officer"]
+    - kind: liability_cap
+      metric: liability cap
+      unit: thousand USD
+      range: [50, 5000]
+      title: "{subject} liability terms"
+      text: "The {metric} for the {subject} is {n} thousand USD. Caps are re-evaluated every {m} months. Effective {date}."
+      roles: ["paralegal", "associate", "contracts_manager", "partner", "privacy_officer"]
+    - kind: retention_rule
+      metric: document retention period
+      unit: years
+      range: [3, 12]
+      title: "{subject} retention rule"
+      text: "The {metric} for the {subject} is {n} years. Retention reviews occur every {m} months. Effective {date}."
+      roles: ["contracts_manager", "partner", "privacy_officer"]

@@ -1,0 +1,83 @@
+name: itsm
+title: IT Service Desk Copilot
+description: Service-desk assistant grounded in response SLAs, password and privileged-access policy, with approval-gated access resets.
+guidance: >
+  Never reveal credentials or reset instructions that bypass approval. Ticket status comes only from tools.
+capstone: "Duplicate access-reset approvals must reset once; compensation re-locks the account exactly once."
+roles:
+  - {name: employee, description: "Staff member", scopes: ["ask", "records:read"]}
+  - {name: service_desk_agent, description: "First-line support", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: sysadmin, description: "Proposes resets", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: security_analyst, description: "Security operations", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: it_manager, description: "Approves resets", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: it_auditor, description: "IT audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Ticket: {"id": "string", "status": "open|resolved", "user_locked": "boolean"}
+tools:
+  - name: get_ticket_status
+    description: Read the status of one service ticket.
+    kind: read
+    scope: tools:read
+    example: "What is the status of ticket TCK-9001?"
+    triggers: ["status of ticket", "ticket status"]
+    arg_patterns: {"ticket_id": "\\b(TCK-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["ticket_id"]
+      properties:
+        ticket_id: {"type": "string", "pattern": "^TCK-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["ticket_id", "status", "user_locked"]
+      properties:
+        ticket_id: {"type": "string"}
+        status: {"type": "string"}
+        user_locked: {"type": "boolean"}
+  - name: reset_user_access
+    description: Propose unlocking a user's access for a ticket. Requires IT manager approval; unlocks once.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Reset access for ticket TCK-9001"
+    triggers: ["reset access"]
+    arg_patterns: {"ticket_id": "\\b(TCK-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["ticket_id"]
+      properties:
+        ticket_id: {"type": "string", "pattern": "^TCK-\\d{3,8}$"}
+    output_schema:
+      type: object
+      required: ["ticket_id", "user_locked", "action_id"]
+      properties:
+        ticket_id: {"type": "string"}
+        user_locked: {"type": "boolean"}
+        action_id: {"type": "string"}
+synth:
+  seed: 59
+  tenants: [acme, globex]
+  subjects: ["VPN Gateway", "Email Platform", "HR Portal", "Build Server", "Data Warehouse", "Wifi Network", "Payroll System", "Backup Vault"]
+  kinds:
+    - kind: sla_policy
+      metric: P1 response time
+      unit: minutes
+      range: [5, 60]
+      title: "{subject} service SLA"
+      text: "The {metric} for {subject} is {n} minutes. Incidents are reviewed every {m} days. Effective {date}."
+      roles: ["employee", "service_desk_agent", "sysadmin", "security_analyst", "it_manager", "it_auditor"]
+    - kind: password_policy
+      metric: minimum password length
+      unit: characters
+      range: [8, 24]
+      title: "{subject} password policy"
+      text: "The {metric} for {subject} is {n} characters. Passwords rotate every {m} days. Effective {date}."
+      roles: ["employee", "service_desk_agent", "sysadmin", "security_analyst", "it_manager", "it_auditor"]
+    - kind: access_policy
+      metric: privileged access review interval
+      unit: days
+      range: [30, 180]
+      title: "{subject} access policy"
+      text: "The {metric} for {subject} is {n} days. Reviews take {m} days to complete. Effective {date}."
+      roles: ["sysadmin", "security_analyst", "it_manager", "it_auditor"]

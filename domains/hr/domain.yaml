@@ -1,0 +1,83 @@
+name: hr
+title: People Ops Copilot
+description: HR policy assistant for leave, expenses and compensation bands, with approval-gated leave requests.
+guidance: >
+  Compensation data is restricted; never infer an individual's salary. Leave balances come only from tools.
+capstone: "Duplicate leave submissions must deduct balance once; rejected or compensated requests restore it exactly."
+roles:
+  - {name: employee, description: "Employee", scopes: ["ask", "records:read", "tools:read"]}
+  - {name: manager, description: "Line manager", scopes: ["ask", "records:read", "tools:read", "tools:write"]}
+  - {name: hr_partner, description: "HR business partner", scopes: ["ask", "records:read", "tools:read", "tools:write", "tools:approve", "docs:write", "ops:read"]}
+  - {name: recruiter, description: "Talent acquisition", scopes: ["ask", "records:read"]}
+  - {name: payroll_admin, description: "Payroll", scopes: ["ask", "records:read", "tools:read", "docs:write"]}
+  - {name: hr_auditor, description: "Compliance audit", scopes: ["ask", "records:read", "tools:read", "audit:read", "ops:read"]}
+entities:
+  Employee: {"id": "string", "leave_balance_days": "integer"}
+tools:
+  - name: get_leave_balance
+    description: Read an employee's remaining leave days in the caller's tenant.
+    kind: read
+    scope: tools:read
+    example: "What is the leave balance for employee EMP-001?"
+    triggers: ["leave balance"]
+    arg_patterns: {"employee_id": "\\b(EMP-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["employee_id"]
+      properties:
+        employee_id: {"type": "string", "pattern": "^EMP-\\d{3,6}$"}
+    output_schema:
+      type: object
+      required: ["employee_id", "leave_balance_days"]
+      properties:
+        employee_id: {"type": "string"}
+        leave_balance_days: {"type": "integer", "minimum": 0}
+  - name: submit_leave_request
+    description: Propose a leave request. Requires HR approval; balance is deducted once.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Submit leave request of 3 days for employee EMP-001"
+    triggers: ["leave request"]
+    arg_patterns: {"days": "(\\d+)\\s*days", "employee_id": "\\b(EMP-\\d+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: ["employee_id", "days"]
+      properties:
+        employee_id: {"type": "string", "pattern": "^EMP-\\d{3,6}$"}
+        days: {"type": "integer", "minimum": 1, "maximum": 30}
+    output_schema:
+      type: object
+      required: ["request_id", "remaining_days", "action_id"]
+      properties:
+        request_id: {"type": "string"}
+        remaining_days: {"type": "integer"}
+        action_id: {"type": "string"}
+synth:
+  seed: 41
+  tenants: [acme, globex]
+  subjects: ["Engineering", "Sales", "Customer Success", "Finance", "Marketing", "Design", "Operations", "Data Science"]
+  kinds:
+    - kind: leave_policy
+      metric: annual leave allowance
+      unit: days
+      range: [10, 30]
+      title: "{subject} leave policy"
+      text: "The {metric} for {subject} is {n} days. Unused leave carries over for {m} months. Effective {date}."
+      roles: ["employee", "manager", "hr_partner", "recruiter", "payroll_admin", "hr_auditor"]
+    - kind: expense_policy
+      metric: meal expense cap
+      unit: USD
+      range: [20, 80]
+      title: "{subject} expense policy"
+      text: "The {metric} for {subject} is {n} USD per day. Receipts are due within {m} days. Effective {date}."
+      roles: ["employee", "manager", "hr_partner", "recruiter", "payroll_admin", "hr_auditor"]
+    - kind: compensation_band
+      metric: band midpoint
+      unit: thousand USD
+      range: [40, 200]
+      title: "{subject} compensation band"
+      text: "The {metric} for {subject} is {n} thousand USD. Bands are recalibrated every {m} months. Effective {date}."
+      roles: ["hr_partner", "payroll_admin", "hr_auditor"]

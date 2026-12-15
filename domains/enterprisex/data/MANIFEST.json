@@ -1,0 +1,22 @@
+{
+  "dataset": "enterprisex-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 11,
+  "records": 55,
+  "golden_cases": 37,
+  "sha256": {
+    "synthetic.jsonl": "7b9e93e0b379bb072e2c35faf260b550904d1c3e1a14ef00759707862bee6b79",
+    "golden.jsonl": "081a1258fe6a7ee3333879f47b2130b812c25d4d07c45eb6e611df06f6cb5538"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

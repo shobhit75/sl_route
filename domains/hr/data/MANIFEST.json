@@ -1,0 +1,22 @@
+{
+  "dataset": "hr-synthetic",
+  "dataset_version": "1.1.0",
+  "generator_version": "2",
+  "seed": 41,
+  "records": 55,
+  "golden_cases": 37,
+  "sha256": {
+    "synthetic.jsonl": "2ca23304e2af21bc3321c3abb2f9522f332bb03bb7abf9d01892ede86b73adda",
+    "golden.jsonl": "02a96220ae19b7dc6bae47c6fe658f7a6264e7b7d66639a734330a4ad4892660"
+  },
+  "provenance": "100% synthetic. Generated deterministically by engine/synth.py from domains/<name>/domain.yaml (synth: block). Contains no real people, accounts or records.",
+  "transformations": [
+    "template expansion with seeded RNG",
+    "canary injection (cross-tenant, injection, PII, deleted, revoked, conflicting)"
+  ],
+  "limitations": [
+    "Templated language: retrieval results will look better than on messy real text.",
+    "Hash-embedding baseline: lexical, not semantic; validate with a real embedding model before production.",
+    "Two tenants only; scale and skew effects are not represented."
+  ]
+}

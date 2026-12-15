@@ -1,0 +1,95 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read an employee's remaining leave days in the caller's tenant.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "pattern": "^EMP-\\d{3,6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_leave_balance",
+      "outputSchema": {
+        "properties": {
+          "employee_id": {
+            "type": "string"
+          },
+          "leave_balance_days": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "employee_id",
+          "leave_balance_days"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose a leave request. Requires HR approval; balance is deducted once.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "employee_id": {
+            "pattern": "^EMP-\\d{3,6}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "employee_id",
+          "days"
+        ],
+        "type": "object"
+      },
+      "name": "submit_leave_request",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "remaining_days": {
+            "type": "integer"
+          },
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id",
+          "remaining_days",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

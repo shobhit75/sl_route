@@ -1,0 +1,93 @@
+name: enterprisex
+title: EnterpriseX ERP Copilot
+description: Enterprise resource planning workflow for procurement, inventory receiving, supplier invoicing, three-way matching, reporting, and a double-entry ledger.
+guidance: >
+  Amounts are in USD unless stated. Never invent balances or limits; balances come only from the ledger tools.
+capstone: "Purchase-to-pay: approve a purchase order, receive goods, three-way match a supplier invoice, post stock and balanced journal entries atomically, and compensate safely on failure."
+roles:
+  - {name: sales_user,           description: Sales user,                scopes: [ask, records:read]}
+  - {name: warehouse_operator,      description: Warehouse operator; records approved goods receipts,                 scopes: [ask, records:read, tools:read, tools:write]}
+  - {name: procurement_officer,        description: Procurement officer,              scopes: [ask, records:read, tools:read, tools:write, docs:write]}
+  - {name: finance_officer,    description: Finance officer; approves money movement,          scopes: [ask, records:read, tools:read, tools:write, tools:approve, docs:write, ops:read]}
+  - {name: erp_administrator,            description: ERP administrator; read-only audit and operations,     scopes: [ask, records:read, tools:read, audit:read, ops:read]}
+  - {name: department_manager, description: Department manager; approves requests,          scopes: [ask, records:read, tools:read, tools:approve, docs:write, audit:read]}
+entities:
+  Account:  {id: string, tenant_id: string, balance_cents: integer}
+  Transfer: {id: string, src: string, dst: string, amount_cents: integer, status: "pending|settled|failed|reversed"}
+  LedgerEntry: {txn_id: string, account_id: string, amount_cents: integer}
+  Vendor: {id: string, tenant_id: string, name: string, payment_terms_days: integer}
+  PurchaseOrder: {id: string, vendor_id: string, status: "draft|pending_approval|approved|partially_received|received"}
+  GoodsReceipt: {id: string, purchase_order_id: string, warehouse: string, status: string}
+  SupplierInvoice: {id: string, vendor_id: string, purchase_order_id: string, status: "registered|posted"}
+  StockMovement: {id: string, sku: string, quantity: integer, value_cents: integer}
+  JournalEntry: {id: string, reference_id: string, debit_cents: integer, credit_cents: integer}
+tools:
+  - name: get_account_balance
+    description: Read the ledger balance of one account in the caller's tenant.
+    kind: read
+    scope: tools:read
+    example: "What is the balance of account ACC-1001?"
+    triggers: ["balance"]
+    arg_patterns: {account_id: "\\b(ACC-\\w+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [account_id]
+      properties:
+        account_id: {type: string, pattern: "^[A-Za-z0-9_-]{1,40}$"}
+    output_schema:
+      type: object
+      required: [account_id, balance_cents, currency]
+      properties:
+        account_id: {type: string}
+        balance_cents: {type: integer}
+        currency: {type: string}
+  - name: initiate_transfer
+    description: Propose a transfer between two accounts. Requires human approval before money moves.
+    kind: write
+    scope: tools:write
+    requires_approval: true
+    example: "Transfer 5000 cents from ACC-1001 to ACC-1002"
+    triggers: ["transfer"]
+    arg_patterns: {amount_cents: "transfer\\s+(\\d+)", src: "from\\s+(ACC-\\w+)", dst: "to\\s+(ACC-\\w+)"}
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [src, dst, amount_cents]
+      properties:
+        src: {type: string, pattern: "^[A-Za-z0-9_-]{1,40}$"}
+        dst: {type: string, pattern: "^[A-Za-z0-9_-]{1,40}$"}
+        amount_cents: {type: integer, minimum: 1, maximum: 10000000}
+    output_schema:
+      type: object
+      required: [transfer_id, status, action_id]
+      properties:
+        transfer_id: {type: string}
+        status: {type: string}
+        action_id: {type: string}
+synth:
+  seed: 11
+  tenants: [acme, globex]
+  subjects: [Alder Supplies, Brightwave Components, Cobalt Freight, Dunmore Textiles, Eastgate Packaging, Fernhill Hardware, Granite Industrial, Hollow Oak Foods]
+  kinds:
+    - kind: payment_terms
+      metric: payment credit period
+      unit: days
+      range: [15, 90]
+      title: "{subject} payment terms"
+      text: "The {metric} for {subject} is {n} days. Terms are reviewed every {m} days by finance. Effective {date}."
+      roles: [warehouse_operator, sales_user, procurement_officer, finance_officer, erp_administrator, department_manager]
+    - kind: reorder_policy
+      metric: stock reorder level
+      unit: units
+      range: [20, 600]
+      title: "{subject} reorder policy"
+      text: "The {metric} for {subject} is {n} units. Stock plans are revisited every {m} days. Effective {date}."
+      roles: [warehouse_operator, sales_user, procurement_officer, finance_officer, erp_administrator, department_manager]
+    - kind: approval_limit
+      metric: purchase approval limit
+      unit: USD
+      range: [1000, 20000]
+      title: "{subject} approval limits"
+      text: "The {metric} for {subject} is {n} USD. Orders above it need department manager approval within {m} hours. Effective {date}."
+      roles: [procurement_officer, finance_officer, erp_administrator, department_manager]

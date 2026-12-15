@@ -1,0 +1,92 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read the status of one service ticket.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "pattern": "^TCK-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_ticket_status",
+      "outputSchema": {
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "ticket_id": {
+            "type": "string"
+          },
+          "user_locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "status",
+          "user_locked"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose unlocking a user's access for a ticket. Requires IT manager approval; unlocks once.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "pattern": "^TCK-\\d{3,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "type": "object"
+      },
+      "name": "reset_user_access",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "ticket_id": {
+            "type": "string"
+          },
+          "user_locked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ticket_id",
+          "user_locked",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

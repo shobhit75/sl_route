@@ -1,0 +1,170 @@
+{
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "readOnlyHint": true,
+        "requiredScope": "tools:read",
+        "requiresApproval": false,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Read an agent configuration and its enforced tool and usage boundaries.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "pattern": "^AG-[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id"
+        ],
+        "type": "object"
+      },
+      "name": "get_agent_config",
+      "outputSchema": {
+        "properties": {
+          "agent_id": {
+            "type": "string"
+          },
+          "daily_token_limit": {
+            "type": "integer"
+          },
+          "prompt_version": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "tool_allowlist": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent_id",
+          "status",
+          "prompt_version",
+          "tool_allowlist",
+          "daily_token_limit"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose publishing a prompt version; a human approval is required before the active prompt changes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_id": {
+            "pattern": "^AG-[A-Za-z0-9_-]{1,40}$",
+            "type": "string"
+          },
+          "content": {
+            "maxLength": 12000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^v[0-9]{1,8}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id",
+          "version",
+          "content"
+        ],
+        "type": "object"
+      },
+      "name": "publish_prompt",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "agent_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id",
+          "version",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false,
+        "requiredScope": "tools:write",
+        "requiresApproval": true,
+        "timeoutSeconds": 3.0
+      },
+      "description": "Propose changing tenant token and spend limits; approval is required and limits cannot be below current usage.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "daily_spend_cents": {
+            "maximum": 1000000000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "daily_tokens": {
+            "maximum": 100000000,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "daily_tokens",
+          "daily_spend_cents"
+        ],
+        "type": "object"
+      },
+      "name": "set_usage_limit",
+      "outputSchema": {
+        "properties": {
+          "action_id": {
+            "type": "string"
+          },
+          "daily_spend_cents": {
+            "type": "integer"
+          },
+          "daily_tokens": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "daily_tokens",
+          "daily_spend_cents",
+          "status",
+          "action_id"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}
