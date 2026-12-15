@@ -9,10 +9,12 @@ domains_dir = Path(__file__).resolve().parent.parent / "domains"
 configured_domain = os.environ.get("APP_DOMAIN", "logistics")
 if not (domains_dir / configured_domain / "domain.yaml").is_file():
     os.environ["APP_DOMAIN"] = "logistics"
-if not os.environ.get("APP_API_URL"):
-    # Hosted runtimes may inject APP_UI_INPROC=0; without an external API URL
-    # that would silently point the UI at an unavailable localhost:8000.
+# This focused RouteSphere app uses an in-process API unless external mode is
+# explicitly requested; stale hosted APP_API_URL values must not break launch.
+if os.environ.get("APP_USE_EXTERNAL_API") != "1":
     os.environ["APP_UI_INPROC"] = "1"
+else:
+    os.environ["APP_UI_INPROC"] = "0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 

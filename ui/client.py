@@ -10,7 +10,8 @@ import httpx
 
 
 def make_client() -> httpx.Client:
-    if os.environ.get("APP_UI_INPROC", "0") == "1":
+    if (os.environ.get("APP_USE_EXTERNAL_API") != "1"
+            or os.environ.get("APP_UI_INPROC", "0") == "1"):
         from fastapi.testclient import TestClient
 
         from engine.api import app_factory
