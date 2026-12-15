@@ -3,6 +3,15 @@ import os
 import sys
 from pathlib import Path
 
+# Support direct launches from either app.py or ui/app.py on Streamlit Cloud.
+# Preserve a valid domain override, but ignore unrelated platform environment values.
+domains_dir = Path(__file__).resolve().parent.parent / "domains"
+configured_domain = os.environ.get("APP_DOMAIN", "logistics")
+if not (domains_dir / configured_domain / "domain.yaml").is_file():
+    os.environ["APP_DOMAIN"] = "logistics"
+if "APP_UI_INPROC" not in os.environ and "APP_API_URL" not in os.environ:
+    os.environ["APP_UI_INPROC"] = "1"
+
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st  # noqa: E402
