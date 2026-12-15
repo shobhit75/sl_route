@@ -9,7 +9,9 @@ domains_dir = Path(__file__).resolve().parent.parent / "domains"
 configured_domain = os.environ.get("APP_DOMAIN", "logistics")
 if not (domains_dir / configured_domain / "domain.yaml").is_file():
     os.environ["APP_DOMAIN"] = "logistics"
-if "APP_UI_INPROC" not in os.environ and "APP_API_URL" not in os.environ:
+if not os.environ.get("APP_API_URL"):
+    # Hosted runtimes may inject APP_UI_INPROC=0; without an external API URL
+    # that would silently point the UI at an unavailable localhost:8000.
     os.environ["APP_UI_INPROC"] = "1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
