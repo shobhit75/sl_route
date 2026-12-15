@@ -2,12 +2,13 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": false,
         "idempotentHint": true,
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Read the ledger balance of one account in the caller's tenant.",
       "inputSchema": {
@@ -46,12 +47,13 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Propose a transfer between two accounts. Requires human approval before money moves.",
       "inputSchema": {
