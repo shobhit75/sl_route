@@ -106,7 +106,7 @@ with tabs[1]:
         run = c.post("/v1/agent/runs", json={"question": goal}, headers=headers).json()
         if run.get("tasks"):
             st.dataframe([{k: t[k] for k in ("id", "agent", "input", "status")} for t in run["tasks"]],
-                         use_container_width=True)
+                         width="stretch")
         st.json({k: run.get(k) for k in ("status", "answer", "approval_id", "trace", "warnings", "error")})
         if run.get("status") == "awaiting_approval":
             st.info("A human with approval rights must approve this in the Approvals tab. The run is checkpointed and will resume.")
@@ -117,7 +117,7 @@ with tabs[1]:
 # ---------------------------------------------------------------- records
 with tabs[2]:
     if "records:read" in scopes:
-        st.dataframe(c.get("/v1/records", headers=headers).json()["records"], use_container_width=True)
+        st.dataframe(c.get("/v1/records", headers=headers).json()["records"], width="stretch")
         st.caption("This is the core, non-AI workflow: it keeps working if the model, vector store or agent is down.")
 
 # ---------------------------------------------------------------- approvals
@@ -143,7 +143,7 @@ with tabs[3]:
 # ---------------------------------------------------------------- audit
 with tabs[4]:
     if "audit:read" in scopes:
-        st.dataframe(c.get("/v1/audit?limit=100", headers=headers).json()["events"], use_container_width=True)
+        st.dataframe(c.get("/v1/audit?limit=100", headers=headers).json()["events"], width="stretch")
     if "ops:read" in scopes:
         b = c.get("/v1/ops/budget", headers=headers).json()
         st.metric("p95 latency (ms)", b["p95_latency_ms"])
