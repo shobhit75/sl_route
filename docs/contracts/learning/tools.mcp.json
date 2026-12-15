@@ -2,12 +2,13 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": false,
         "idempotentHint": true,
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Compute a learner's mastery summary, due reviews and next-best activity (BKT + SM-2). Read only.",
       "inputSchema": {
@@ -55,12 +56,13 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Propose a review session for a learner/topic. Requires instructor approval; exactly-once on retry.",
       "inputSchema": {

@@ -2,12 +2,13 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": false,
         "idempotentHint": true,
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Read an agent configuration and its enforced tool and usage boundaries.",
       "inputSchema": {
@@ -54,12 +55,13 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Propose publishing a prompt version; a human approval is required before the active prompt changes.",
       "inputSchema": {
@@ -113,12 +115,13 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Propose changing tenant token and spend limits; approval is required and limits cannot be below current usage.",
       "inputSchema": {
