@@ -2,12 +2,13 @@
   "tools": [
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": false,
         "idempotentHint": true,
         "readOnlyHint": true,
         "requiredScope": "tools:read",
         "requiresApproval": false,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Read the status and total of one order in the caller's tenant.",
       "inputSchema": {
@@ -47,12 +48,13 @@
     },
     {
       "annotations": {
+        "allowedRoles": [],
         "destructiveHint": true,
         "idempotentHint": true,
         "readOnlyHint": false,
         "requiredScope": "tools:write",
         "requiresApproval": true,
-        "timeoutSeconds": 3.0
+        "timeoutSeconds": 3
       },
       "description": "Propose a refund for a delivered order. Requires store admin approval; refunds at most once.",
       "inputSchema": {
